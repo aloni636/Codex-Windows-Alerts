@@ -4,10 +4,13 @@ import threading
 import time
 from logging import getLogger
 from pathlib import Path
+from typing import Literal
 
 import pystray
+import win11toast
 from PIL import Image
 
+from codex_windows_alerts.hooks import Platform, install_hooks
 from codex_windows_alerts.server import run_server
 
 log = getLogger(__name__)
@@ -42,6 +45,14 @@ class App:
             pystray.Menu(
                 # TODO: Add Setup hooks: WSL | Setup hooks: Windows
                 pystray.MenuItem(
+                    "Install hooks: WSL",
+                    action=lambda: self._install_hooks("WSL"),
+                ),
+                pystray.MenuItem(
+                    "Install hooks: Windows",
+                    action=lambda: self._install_hooks("Windows"),
+                ),
+                pystray.MenuItem(
                     "Mute",
                     action=lambda: self.toggle_server(),
                     checked=lambda _: not self.is_server_running,
@@ -52,6 +63,35 @@ class App:
                 ),
             ),
         )
+
+    def _install_hooks(self, platform: Platform):
+        try:
+            path, is_modified, username = install_hooks(platform)
+            body = f"Hooks already installed for {username} in {platform}."
+            # print is the default of on_click and is a no-op placeholder
+            on_click = print
+            if is_modified:
+                log.info(f"Installed hooks for {platform}")
+                body = (
+                    f"Installed hooks successfully for user {username} in {platform};"
+                    "\nmake sure to approve them in Codex settings."
+                )
+                on_click = path.as_uri()
+            log.info(
+                f"Installed hooks for {platform}"
+                + ("" if is_modified else "; config unchanged")
+            )
+            win11toast.notify(
+                title="Codex: Hooks",
+                body=body,
+                on_click=on_click,
+            )
+        except Exception:
+            log.exception(f"Failed to install hooks for platform {platform}")
+            win11toast.notify(
+                title="Codex: Hooks",
+                body=f"Failed to install hooks for {platform}",
+            )
 
     def toggle_server(self, target_running_state: bool | None = None):
         if (

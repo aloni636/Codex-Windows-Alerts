@@ -1,25 +1,26 @@
 # visit: https://github.com/openai/codex/tree/main/codex-rs/hooks/schema/generated
-$schemas = @(
-    "permission-request.command.input.schema.json"
-    "stop.command.input.schema.json"
-    "pre-tool-use.command.input.schema.json"
+$hooksUrl = "https://raw.githubusercontent.com/openai/codex/refs/heads/main/codex-rs/hooks/schema/generated"
+$schemaUrls = @(
+    "${hooksUrl}/permission-request.command.input.schema.json"
+    "${hooksUrl}/stop.command.input.schema.json"
+    "${hooksUrl}/pre-tool-use.command.input.schema.json"
+    "https://gist.githubusercontent.com/Nick2bad4u/5e292b76df83830b0a2192cb2f22d470/raw/7a52ff6da9539f70206b3947fc1bb54359c878b7/codex-hooks.schema.json"
 )
 
-$baseUrl = "https://raw.githubusercontent.com/openai/codex/refs/heads/main/codex-rs/hooks/schema/generated"
-
-foreach ($schema in $schemas) {
-    curl --output-dir $env:TEMP -O "$baseUrl/$schema"
+foreach ($schemaUrl in $schemaUrls) {
+    $schemaName = Split-Path $schemaUrl -Leaf
+    curl --output-dir $env:TEMP -O $schemaUrl
 
     $module = ((
-        $schema -replace '\.schema\.json$', ''
+        $schemaName -replace '\.schema\.json$', ''
     ) -replace '[.-]', '_') + '.py'
 
     uv run datamodel-codegen `
-        --input "$env:TEMP/$schema" `
+        --input "$env:TEMP/$schemaName" `
         --input-file-type jsonschema `
         --output "src/models/$module" `
         --output-model-type typing.TypedDict `
         --formatters ruff-format
     
-    rm $env:TEMP/$schema
+    Remove-Item $env:TEMP/$schemaName
 }

@@ -18,6 +18,12 @@ hooks = "codex_windows_alerts.hooks:main"
 server = "codex_windows_alerts.server:main"
 app = "codex_windows_alerts.app:main"
 
+[tool.coverage.run]
+omit = [
+    "*/__init__.py",
+    "*/__main__.py",
+]
+
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"
@@ -26,4 +32,6 @@ build-backend = "uv_build"
 dev = [
     "datamodel-code-generator[ruff]>=0.74.0",
     "pyinstaller>=6.22.2",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
 ]
