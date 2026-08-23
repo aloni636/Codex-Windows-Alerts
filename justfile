@@ -9,4 +9,7 @@ build:
 
 preview: build
   .\dist\codex-windows-alerts.exe
+
+install: build
+  .\scripts\install.ps1
   

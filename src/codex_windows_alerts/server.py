@@ -66,6 +66,10 @@ async def run_server(stop_event: asyncio.Event | None = None):
         if re_match is None:
             raise RuntimeError("WSL networking mode must be set to mirrored")
 
+    # TODO: handle multiple application instances raising this error:
+    # OSError: [Errno 10048] error while attempting to bind on address
+    # ('127.0.0.1', 12345): [winerror 10048] only one usage of each socket
+    # address (protocol/network address/port) is normally permitted
     server = await asyncio.start_server(handle_echo, "127.0.0.1", 8888)
     addrs = ", ".join(str(sock.getsockname()) for sock in server.sockets)
     log.info(f"Serving on {addrs}")
