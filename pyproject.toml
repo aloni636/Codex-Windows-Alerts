@@ -1,0 +1,29 @@
+[project]
+name = "codex-windows-alerts"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [{ name = "aloni636", email = "elyasaf.aloni@gmail.com" }]
+requires-python = ">=3.12"
+dependencies = [
+    "aiofiles>=25.1.0",
+    "pystray>=0.19.5",
+    "pywin32>=312",
+    "win11toast>=0.36.3",
+]
+
+[project.scripts]
+main = "codex_windows_alerts:main"
+hooks = "codex_windows_alerts.hooks:main"
+server = "codex_windows_alerts.server:main"
+app = "codex_windows_alerts.app:main"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "datamodel-code-generator[ruff]>=0.74.0",
+    "pyinstaller>=6.22.2",
+]
