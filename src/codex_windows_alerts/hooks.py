@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Literal, Never
 
 # TODO: Use codex-rs/core/config.schema.json with TOML config
+from codex_windows_alerts.server import PORT
 from models import CodexHooksConfiguration
 
 type Platform = Literal["WSL", "Windows"]
@@ -20,9 +21,18 @@ def assert_never(arg: Never) -> Never:
 def generate_codex_config(platform: Platform) -> CodexHooksConfiguration:
     match platform:
         case "Windows":
-            command = r"""powershell.exe -NoProfile -NonInteractive -Command '$data=[Console]::In.ReadToEnd(); $client=[Net.Sockets.TcpClient]::new(); try { $connect=$client.ConnectAsync("127.0.0.1",8888); if (-not $connect.Wait(2000)) { throw "Connection timed out" }; $bytes=[Text.Encoding]::UTF8.GetBytes($data); $stream=$client.GetStream(); $stream.Write($bytes,0,$bytes.Length); $client.Client.Shutdown([Net.Sockets.SocketShutdown]::Send) } finally { $client.Dispose() }'"""
+            command = (
+                r"""powershell.exe -NoProfile -NonInteractive -Command '$data=[Console]::In.ReadToEnd(); """
+                r"""$client=[Net.Sockets.TcpClient]::new(); """
+                r"""try { $connect=$client.ConnectAsync("127.0.0.1",__PORT__); """
+                r"""if (-not $connect.Wait(2000)) { throw "Connection timed out" }; """
+                r"""$bytes=[Text.Encoding]::UTF8.GetBytes($data); """
+                r"""$stream=$client.GetStream(); """
+                r"""$stream.Write($bytes,0,$bytes.Length); """
+                r"""$client.Client.Shutdown([Net.Sockets.SocketShutdown]::Send) } finally { $client.Dispose() }'"""
+            ).replace("__PORT__", str(PORT))
         case "WSL":
-            command = r"nc -N -w 2 127.0.0.1 8888"
+            command = rf"nc -N -w 2 127.0.0.1 {PORT}"
         case _:
             assert_never(platform)
     return {

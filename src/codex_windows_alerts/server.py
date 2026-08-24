@@ -16,6 +16,8 @@ from models import (
 
 log = getLogger(__name__)
 
+PORT = 8888
+
 
 async def handle_echo(reader: StreamReader, writer: StreamWriter):
     try:
@@ -70,7 +72,7 @@ async def run_server(stop_event: asyncio.Event | None = None):
     # OSError: [Errno 10048] error while attempting to bind on address
     # ('127.0.0.1', 12345): [winerror 10048] only one usage of each socket
     # address (protocol/network address/port) is normally permitted
-    server = await asyncio.start_server(handle_echo, "127.0.0.1", 8888)
+    server = await asyncio.start_server(handle_echo, "127.0.0.1", PORT)
     addrs = ", ".join(str(sock.getsockname()) for sock in server.sockets)
     log.info(f"Serving on {addrs}")
 

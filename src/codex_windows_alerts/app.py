@@ -4,14 +4,13 @@ import threading
 import time
 from logging import getLogger
 from pathlib import Path
-from typing import Literal
 
 import pystray
 import win11toast
 from PIL import Image
 
 from codex_windows_alerts.hooks import Platform, install_hooks
-from codex_windows_alerts.server import run_server
+from codex_windows_alerts.server import PORT, run_server
 
 log = getLogger(__name__)
 
@@ -35,6 +34,7 @@ class App:
         self.loop = asyncio.new_event_loop()
         self.is_server_running: bool = False
         self.is_application_running: bool = False
+        self.status_bar = ""
 
         app_icon_path = App.resolve_icon_path()
         log.info(f"Application icon is set to: {app_icon_path!r}")
@@ -43,7 +43,7 @@ class App:
             Image.open(app_icon_path),
             "Codex Alerts",
             pystray.Menu(
-                # TODO: Add Setup hooks: WSL | Setup hooks: Windows
+                pystray.MenuItem(lambda _: self.status_bar, action=None, enabled=False),
                 pystray.MenuItem(
                     "Install hooks: WSL",
                     action=lambda: self._install_hooks("WSL"),
@@ -108,6 +108,8 @@ class App:
             if self.asyncio_thread.is_alive():
                 log.debug("entering server thread timeout block")
                 raise TimeoutError("Server thread did not stop")
+            self.icon.title = "Codex Alerts: Mute"
+            self.status_bar = f"Released port {PORT}"
         else:
             log.info("Starting up server")
             self.loop.call_soon_threadsafe(self.stop_event.clear)
@@ -117,6 +119,8 @@ class App:
                 daemon=True,
             )
             self.asyncio_thread.start()
+            self.icon.title = "Codex Alerts: Listening"
+            self.status_bar = f"Attached to port {PORT}"
             # TODO: thread safe message passing for server exceptions
 
         self.is_server_running = not self.is_server_running
