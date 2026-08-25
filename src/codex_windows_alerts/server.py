@@ -16,7 +16,9 @@ from models import (
 
 log = getLogger(__name__)
 
-PORT = 8888
+# A random port which doesn't collide with this list:
+# https://en.wikipedia.org/wiki/List_of_TCP_and_UDP_port_numbers
+PORT = 30842
 
 
 async def handle_echo(reader: StreamReader, writer: StreamWriter):
