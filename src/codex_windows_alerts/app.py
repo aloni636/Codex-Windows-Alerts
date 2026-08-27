@@ -2,6 +2,7 @@ import asyncio
 import sys
 import threading
 import time
+import typing
 from logging import getLogger
 from pathlib import Path
 
@@ -9,7 +10,13 @@ import pystray
 import win11toast
 from PIL import Image
 
-from codex_windows_alerts.hooks import Platform, install_hooks
+from codex_windows_alerts.hooks import (
+    Container,
+    install_devcontainer_hooks,
+    install_local_hooks,
+    list_running_devcontainers,
+)
+from codex_windows_alerts.hooks.local import LocalTarget
 from codex_windows_alerts.server import PORT, run_server
 
 log = getLogger(__name__)
@@ -38,19 +45,26 @@ class App:
 
         app_icon_path = App.resolve_icon_path()
         log.info(f"Application icon is set to: {app_icon_path!r}")
+
+        self._collect_running_devcontainers()
         self.icon = pystray.Icon(
             "codex-windows-alerts",
             Image.open(app_icon_path),
             "Codex Alerts",
             pystray.Menu(
                 pystray.MenuItem(lambda _: self.status_bar, action=None, enabled=False),
+                pystray.Menu.SEPARATOR,
+                pystray.MenuItem(
+                    "Install hooks: Devcontainer",
+                    pystray.Menu(lambda: self._yield_containers_menu()),
+                ),
                 pystray.MenuItem(
                     "Install hooks: WSL",
-                    action=lambda: self._install_hooks("WSL"),
+                    action=lambda: self._install_local_hooks("WSL"),
                 ),
                 pystray.MenuItem(
                     "Install hooks: Windows",
-                    action=lambda: self._install_hooks("Windows"),
+                    action=lambda: self._install_local_hooks("Windows"),
                 ),
                 pystray.MenuItem(
                     "Mute",
@@ -64,21 +78,77 @@ class App:
             ),
         )
 
-    def _install_hooks(self, platform: Platform):
+    def _collect_running_devcontainers(self):
+        self.devcontainers = list_running_devcontainers()
+
+    def _yield_containers_menu(self) -> typing.Iterator[pystray.MenuItem]:
+        yield pystray.MenuItem(
+            "⟳ Refresh list",
+            # pystray automatically calls `self.icon.update_menu()` after each interaction
+            # with menu items, so there's no need to manually call `self.icon.update_menu()`
+            action=lambda _: self._collect_running_devcontainers(),
+        )
+        yield pystray.Menu.SEPARATOR
+        yield from (
+            pystray.MenuItem(
+                devcontainer["Names"],
+                action=self._create_devcontainer_action(devcontainer),
+            )
+            for devcontainer in self.devcontainers
+        )
+
+    def _create_devcontainer_action(
+        self,
+        container: Container,
+    ) -> typing.Callable[[pystray._base.Icon, pystray.MenuItem], None]:
+        """Avoid `Function definition does not bind loop variable devcontainer` warning"""
+        return lambda icon, menu: self._install_devcontainer_hooks(container=container)
+
+    def _install_devcontainer_hooks(
+        self,
+        container: Container,
+    ) -> None:
         try:
-            path, is_modified, username = install_hooks(platform)
-            body = f"Hooks already installed for {username} in {platform}."
-            # print is the default of on_click and is a no-op placeholder
-            on_click = print
-            if is_modified:
-                log.info(f"Installed hooks for {platform}")
-                body = (
-                    f"Installed hooks successfully for user {username} in {platform};"
+            is_modified, username = install_devcontainer_hooks(container["ID"])
+            body = (
+                (
+                    f"Installed hooks successfully for user {username} in {container['Names']};"
                     "\nmake sure to approve them in Codex settings."
                 )
-                on_click = path.as_uri()
+                if is_modified
+                else f"Hooks already installed for user {username} in {container['Names']}."
+            )
+            # print is the default of on_click and is a no-op placeholder
             log.info(
-                f"Installed hooks for {platform}"
+                f"Installed hooks for user {username} in container {container['Names']}"
+                + ("" if is_modified else "; config unchanged")
+            )
+            win11toast.notify(
+                title="Codex: Hooks",
+                body=body,
+            )
+        except Exception:
+            log.exception(f"Failed to install hooks for container {container['ID']}")
+            win11toast.notify(
+                title="Codex: Hooks",
+                body=f"Failed to install hooks for container {container['ID']}",
+            )
+
+    def _install_local_hooks(self, target: LocalTarget):
+        try:
+            path, is_modified, username = install_local_hooks(target)
+            body = (
+                (
+                    f"Installed hooks successfully for user {username} in {target};"
+                    "\nmake sure to approve them in Codex settings."
+                )
+                if is_modified
+                else f"Hooks already installed for {username} in {target}."
+            )
+            # print is the default of on_click and is a no-op placeholder
+            on_click = path.as_uri() if is_modified else print
+            log.info(
+                f"Installed hooks for {target}"
                 + ("" if is_modified else "; config unchanged")
             )
             win11toast.notify(
@@ -87,10 +157,10 @@ class App:
                 on_click=on_click,
             )
         except Exception:
-            log.exception(f"Failed to install hooks for platform {platform}")
+            log.exception(f"Failed to install hooks for platform {target}")
             win11toast.notify(
                 title="Codex: Hooks",
-                body=f"Failed to install hooks for {platform}",
+                body=f"Failed to install hooks for {target}",
             )
 
     def toggle_server(self, target_running_state: bool | None = None):

@@ -1,4 +1,4 @@
-from codex_windows_alerts.hooks import generate_codex_config, merge_codex_hooks
+from codex_windows_alerts.hooks.shared import generate_codex_config, merge_codex_hooks
 from models.codex_hooks import CodexHooksConfiguration
 
 DESIRED_CODEX_CONFIG = generate_codex_config("WSL")

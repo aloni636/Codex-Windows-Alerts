@@ -14,7 +14,6 @@ dependencies = [
 
 [project.scripts]
 main = "codex_windows_alerts:main"
-hooks = "codex_windows_alerts.hooks:main"
 server = "codex_windows_alerts.server:main"
 app = "codex_windows_alerts.app:main"
 
