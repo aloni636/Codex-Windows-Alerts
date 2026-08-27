@@ -1,5 +1,7 @@
 # Codex Windows Alerts
 
+![Preview](./assets/preview.png)
+
 A small utility (not affiliated with OpenAI Codex™) to send Windows-11
 toast notifications whenever a Codex instance in WSL (or devcontainer)
 demands attention.
