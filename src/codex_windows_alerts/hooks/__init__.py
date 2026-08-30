@@ -1,5 +1,6 @@
 from .devcontainer import (
     Container,
+    DockerError,
     install_devcontainer_hooks,
     list_running_devcontainers,
 )
@@ -10,6 +11,7 @@ from .types import DevcontainerTarget, LocalTarget
 __all__ = [
     "Container",
     "DevcontainerTarget",
+    "DockerError",
     "LocalTarget",
     "Target",
     "generate_codex_config",

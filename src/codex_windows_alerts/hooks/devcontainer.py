@@ -1,3 +1,4 @@
+import enum
 import json
 import subprocess
 import typing
@@ -14,19 +15,33 @@ class Container(typing.TypedDict):
     Names: str
 
 
-def list_running_devcontainers() -> list[Container]:
-    running_devcontainers = subprocess.check_output(
-        [
-            r"docker",
-            r"ps",
-            r"--no-trunc",
-            r"--format",
-            r'{ "Names": "{{index .Names}}", "ID": "{{index .ID}}" }',
-            r"--filter",
-            r"label=devcontainer.local_folder",
-        ],
-        text=True,
-    ).splitlines()
+class DockerError(enum.IntEnum):
+    DOCKER_NOT_AVAILABLE = enum.auto()
+
+    @classmethod
+    def from_stderr(cls, stderr: str):
+        if "failed to connect to the docker API" in stderr:
+            return cls.DOCKER_NOT_AVAILABLE
+        raise RuntimeError(f"Unparsable docker error: {stderr}")
+
+
+def list_running_devcontainers() -> list[Container] | DockerError:
+    try:
+        running_devcontainers = subprocess.check_output(
+            [
+                r"docker",
+                r"ps",
+                r"--no-trunc",
+                r"--format",
+                r'{ "Names": "{{index .Names}}", "ID": "{{index .ID}}" }',
+                r"--filter",
+                r"label=devcontainer.local_folder",
+            ],
+            text=True,
+            stderr=subprocess.PIPE,
+        ).splitlines()
+    except subprocess.CalledProcessError as e:
+        return DockerError.from_stderr(e.stderr)
     return [json.loads(devcontainer) for devcontainer in running_devcontainers]
 
 

@@ -12,6 +12,7 @@ from PIL import Image
 
 from codex_windows_alerts.hooks import (
     Container,
+    DockerError,
     install_devcontainer_hooks,
     install_local_hooks,
     list_running_devcontainers,
@@ -89,6 +90,11 @@ class App:
             action=lambda _: self._collect_running_devcontainers(),
         )
         yield pystray.Menu.SEPARATOR
+        if self.devcontainers == DockerError.DOCKER_NOT_AVAILABLE:
+            yield pystray.MenuItem(
+                "Start Docker daemon and refresh", action=None, enabled=False
+            )
+            return
         yield from (
             pystray.MenuItem(
                 devcontainer["Names"],
